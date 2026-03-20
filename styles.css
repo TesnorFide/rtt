@@ -1,0 +1,23 @@
+/* DnD Interactive Table Plugin Styles */
+
+.workspace-leaf-content[data-type="dnd-map-popout-view"] .view-header {
+    display: none !important;
+}
+
+.workspace-leaf-content[data-type="dnd-map-popout-view"] .view-content {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #000 !important;
+    overflow: hidden !important;
+}
+
+.workspace-leaf-content[data-type="dnd-map-popout-view"] {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #000 !important;
+}
+
+.workspace-leaf-content[data-type="dnd-map-popout-view"] * {
+    box-shadow: none !important;
+    border: none !important;
+}

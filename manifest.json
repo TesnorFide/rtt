@@ -1,0 +1,10 @@
+{
+  "id": "mimic-rtt",
+  "name": "Real Tabletop for TTRPG",
+  "version": "0.1.0",
+  "minAppVersion": "0.15.0",
+  "description": "Вывод карт и изображений на отдельную панель для перетаскивания на второй экран.",
+  "author": "TesnorFide",
+  "authorUrl": "https://github.com/TesnorFide",
+  "isDesktopOnly": true
+}
