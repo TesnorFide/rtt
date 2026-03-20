@@ -1,0 +1,43 @@
+# Node.js
+node_modules/
+*lock.json
+
+# Build
+*.d.ts
+*.js.map
+*.tsbuildinfo
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/settings.json
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Obsidian vault (never commit your vault!)
+.obsidian/
+*.md
+*.canvas
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.webp
+
+# Secrets
+.env*
+*.pem
+*.key
+secrets.json
+
+# Logs
+*.log
+.cache/

@@ -5,16 +5,24 @@ import { MapPopoutView } from './views/MapPopoutView';
 import { ContentPayload, MapData } from './types';
 import { DnDTablePluginSettings, DEFAULT_SETTINGS } from './settings/DnDTableSettings';
 import { PLUGIN_STYLES } from './styles/pluginStyles';
+import { I18n, Locale, t } from './utils/i18n';
 
 export default class DnDTablePlugin extends Plugin {
     settings: DnDTablePluginSettings;
+    private i18n: I18n;
     private fileMenuEvent: EventRef | null = null;
     private editorMenuEvent: EventRef | null = null;
-    private currentPayload: ContentPayload | null = null;  // ← Текущий контент
-    private screenLeaf: WorkspaceLeaf | null = null;   
+    private currentPayload: ContentPayload | null = null;
+    private screenLeaf: WorkspaceLeaf | null = null;
+    private popoutLeaf: WorkspaceLeaf | null = null;    
 
     async onload() {
         console.log('Loading DnD Table Plugin');
+
+        this.i18n = I18n.getInstance();
+        await this.i18n.loadTranslations(this.app);
+        console.log('Current locale:', this.i18n.getLocale());
+        console.log('Test translation:', t('view.title'));
         
         await this.loadSettings();
         this.addSettingTab(new DnDTableSettingTab(this.app, this));
@@ -47,26 +55,26 @@ export default class DnDTablePlugin extends Plugin {
             this.activateControlPanel();
         });
 
-        // Глобальное контекстное меню для изображений
+        // Global context menu for img
         this.registerDomEvent(document, 'contextmenu', (e: MouseEvent) => {
             this.onGlobalContextMenu(e);
         });
 
-        // Регистрация меню файлов
+        // Menu for files
         this.app.workspace.on('file-menu', (menu, file) => {
             if (file instanceof TFile) {
                 this.extendFileMenu(menu, file);
             }
         });
 
-        // Регистрация меню редактора
+        // Editor menu
         this.app.workspace.on('editor-menu', (menu, editor, view) => {
             this.extendEditorMenu(menu, editor, view);
         });
 
        this.registerEvent(
             this.app.vault.on('modify', (file) => {
-                if (file instanceof TFile) {  // ← Добавьте эту проверку
+                if (file instanceof TFile) {
                     this.onVaultModify(file);
                 }
             })
@@ -85,7 +93,7 @@ export default class DnDTablePlugin extends Plugin {
         if (document.getElementById(STYLE_ID)) return;
         const style = document.createElement('style');
         style.id = STYLE_ID;
-        style.textContent = PLUGIN_STYLES; // ← Импорт из pluginStyles.ts
+        style.textContent = PLUGIN_STYLES;
         document.head.appendChild(style);
     }
 
@@ -107,6 +115,37 @@ export default class DnDTablePlugin extends Plugin {
         }
     }
 
+    async ensurePopoutLeaf(payload?: ContentPayload): Promise<WorkspaceLeaf | null> {
+        // Checking for open popout
+        const popoutLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_DND_MAP_POPOUT);
+        
+        if (popoutLeaves.length > 0) {
+            this.popoutLeaf = popoutLeaves[0];
+            return this.popoutLeaf;
+        }
+        
+        // If not, and auto-opening is enabled, use MapView.
+        if (this.settings.autoOpenOnSend) {
+            const mapViewLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_DND_MAP);
+            if (mapViewLeaves.length > 0) {
+                const mapView = mapViewLeaves[0].view as MapView;
+                
+                if (payload) {
+                    await mapView.openPopoutWithContent(payload);
+                } else {
+                    await mapView.openPopoutOnSelectedDisplay();
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 600));
+                
+                this.popoutLeaf = mapView.popoutLeaf;
+                return this.popoutLeaf;
+            }
+        }
+        
+        return null;
+    }
+
     getAPI() {
         return {
             sendNoteByPath: (path: string) => this.sendNoteByPath(path),
@@ -121,13 +160,13 @@ export default class DnDTablePlugin extends Plugin {
     async onVaultModify(file: TFile) {
         if (!this.currentPayload) return;
         
-        // Автообновление заметки
+        // Note autoupdate
         if (this.currentPayload.kind === 'note' && file.path === this.currentPayload.path) {
             await this.renderCurrentPayload();
             return;
         }
         
-        // Автообновление изображения
+        // Img autoupdate
         if (this.currentPayload.kind === 'image' && 
             this.currentPayload.filePath && 
             file.path === this.currentPayload.filePath) {
@@ -137,7 +176,7 @@ export default class DnDTablePlugin extends Plugin {
             return;
         }
         
-        // Автообновление PDF
+        // PDF autoupdate
         if (this.currentPayload.kind === 'pdf' && 
             this.currentPayload.filePath && 
             file.path === this.currentPayload.filePath) {
@@ -151,13 +190,13 @@ export default class DnDTablePlugin extends Plugin {
         const activeFile = this.app.workspace.getActiveFile();
         
         if (!activeFile) {
-            new Notice('Нет активного файла!');
+            new Notice(t('notices.no_active_file'));
             return;
         }
 
         const extensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
         if (!extensions.includes(activeFile.extension)) {
-            new Notice('Активный файл не является изображением.');
+            new Notice(t('notices.not_image'));
             return;
         }
 
@@ -169,20 +208,20 @@ export default class DnDTablePlugin extends Plugin {
                 const view = leaf.view as MapView;
                 view.setMapFromNote(resourcePath);
             });
-            new Notice('Карта отправлена!');
+            new Notice(t('notices.map_sent'));
         } else {
-            new Notice('Сначала откройте панель DnD Map Control!');
+            new Notice(t('notices.map_not_sent'));
         }
     }
 
-    // === МЕНЮ ФАЙЛОВ ===
+    // === File menu ===
     extendFileMenu(menu: Menu, file: TFile) {
         const ext = file.extension.toLowerCase();
         
-        // Для markdown файлов
+        // For markdown files
         if (ext === 'md') {
             menu.addItem((item: MenuItem) => {
-                item.setTitle('📄 Отправить заметку на экран')
+                item.setTitle(t('menu.md_send'))
                     .setIcon('file-text')
                     .onClick(() => {
                         this.sendNoteByPath(file.path);
@@ -191,10 +230,10 @@ export default class DnDTablePlugin extends Plugin {
             return;
         }
         
-        // Для изображений
+        // For imgs
         if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
             menu.addItem((item: MenuItem) => {
-                item.setTitle('🖼️ Отправить изображение на экран')
+                item.setTitle(t('menu.img_send'))
                     .setIcon('image')
                     .onClick(() => {
                         this.sendImageByPath(file.path);
@@ -203,10 +242,10 @@ export default class DnDTablePlugin extends Plugin {
             return;
         }
         
-        // Для PDF
+        // For PDF
         if (ext === 'pdf') {
             menu.addItem((item: MenuItem) => {
-                item.setTitle('📕 Отправить PDF на экран')
+                item.setTitle(t('menu.pdf_send'))
                     .setIcon('file-text')
                     .onClick(() => {
                         this.sendPdfByPath(file.path);
@@ -215,43 +254,39 @@ export default class DnDTablePlugin extends Plugin {
         }
     }
 
-    // === МЕНЮ РЕДАКТОРА ===
+    // === Editor menu ===
     extendEditorMenu(menu: Menu, editor: Editor, view: any) {
         const file = view.file;
         if (!(file instanceof TFile)) return;
         
-        // Всегда показываем "Отправить заметку"
         menu.addItem((item: MenuItem) => {
-            item.setTitle('📄 Отправить заметку на экран')
+            item.setTitle(t('menu.md_send'))
                 .setIcon('file-text')
                 .onClick(() => {
                     this.sendNoteByPath(file.path);
                 });
         });
         
-        // Проверяем, стоит ли курсор на заголовке
         const cursorLine = editor.getCursor().line;
         const headings = this.app.metadataCache.getFileCache(file)?.headings ?? [];
         const headingAtCursor = headings.find(h => h.position.start.line === cursorLine);
         
         if (headingAtCursor) {
-            // Если на заголовке — предлагаем отправить раздел
             menu.addItem((item: MenuItem) => {
-                item.setTitle(`📑 Отправить раздел: ${headingAtCursor.heading}`)
+                item.setTitle(t('menu.heading_send') + ` ${headingAtCursor.heading}`)
                     .setIcon('heading')
                     .onClick(() => {
                         this.sendHeadingSection(file, headingAtCursor, headings);
                     });
             });
         } else {
-            // Иначе — текущий абзац
             menu.addItem((item: MenuItem) => {
-                item.setTitle('📝 Отправить абзац на экран')
+                item.setTitle(t('menu.paragraph_send'))
                     .setIcon('pilcrow')
                     .onClick(() => {
                         const paragraph = this.extractCurrentParagraph(editor);
                         if (!paragraph.trim()) {
-                            new Notice('Нечего отправить');
+                            new Notice(t('notices.not_sent'));
                             return;
                         }
                         this.sendMarkdown(paragraph, file.path);
@@ -264,38 +299,31 @@ export default class DnDTablePlugin extends Plugin {
         const target = e.target as Element;
         if (!target) return;
 
-        // Ищем изображение под курсором
         const img = target.closest('img') as HTMLImageElement | null;
         if (!img) return;
 
-        // Получаем src изображения
         const src = img.currentSrc || img.getAttribute('src') || '';
         if (!src) return;
 
-        // Проверяем, что это изображение из хранилища
         const isVaultImage = src.startsWith('app://') || src.includes(this.app.vault.getName());
         if (!isVaultImage) return;
 
-        // Показываем меню
         e.preventDefault();
         e.stopPropagation();
 
         const menu = new Menu();
         menu.addItem((item: MenuItem) => {
-            item.setTitle('🗺️ Отправить на DnD экран')
+            item.setTitle(t('menu.img_send'))
                 .setIcon('image')
                 .onClick(async () => {
-                    // ← ИСПРАВЛЕНО: Используем sendImageByPath вместо прямого вызова displayImage
-                    // Сначала нужно найти файл по src
                     const file = this.resolveResourcePathToFile(src);
                     if (file) {
                         await this.sendImageByPath(file.path);
                     } else {
-                        // Если файл не найден, создаём payload напрямую
                         this.currentPayload = { kind: 'image', source: src };
                         await this.renderCurrentPayload();
                     }
-                    new Notice('Изображение отправлено на экран');
+                    new Notice(t('notices.img_sent'));
                 });
         });
 
@@ -312,32 +340,32 @@ export default class DnDTablePlugin extends Plugin {
         return null;
     }
 
-    // === ОТПРАВКА КОНТЕНТА ===
+    // === Content sending ===
 
-    // Отправка заметки
+    // Note sending
     async sendNoteByPath(path: string) {
         const file = this.app.vault.getAbstractFileByPath(path);
         if (!(file instanceof TFile)) {
-            new Notice(`Заметка не найдена: ${path}`);
+            new Notice(t('notices.note_not_sent') + ` ${path}`);
             return;
         }
         
         this.currentPayload = { kind: 'note', path: file.path };
         await this.renderCurrentPayload();
-        new Notice('Заметка отправлена на экран');
+        new Notice(t('notices.note_sent'));
     }
 
-    // Отправка markdown
+    // MD sending
     async sendMarkdown(markdown: string, sourcePath: string) {
         this.currentPayload = { kind: 'markdown', markdown, sourcePath };
         await this.renderCurrentPayload();
     }
 
-    // Отправка изображения
+    // Img sending
     async sendImageByPath(path: string) {
         const file = this.app.vault.getAbstractFileByPath(path);
         if (!(file instanceof TFile)) {
-            new Notice(`Файл не найден: ${path}`);
+            new Notice(t('notices.file_not_sent') + ` ${path}`);
             return;
         }
         
@@ -347,14 +375,14 @@ export default class DnDTablePlugin extends Plugin {
             filePath: file.path 
         };
         await this.renderCurrentPayload();
-        new Notice('Изображение отправлено на экран');
+        new Notice(t('notices.img_sent'));
     }
 
-    // Отправка PDF
+    // PDF sending
     async sendPdfByPath(path: string) {
         const file = this.app.vault.getAbstractFileByPath(path);
         if (!(file instanceof TFile)) {
-            new Notice(`Файл не найден: ${path}`);
+            new Notice(t('notices.file_not_sent') + ` ${path}`);
             return;
         }
         
@@ -364,18 +392,19 @@ export default class DnDTablePlugin extends Plugin {
             filePath: file.path 
         };
         await this.renderCurrentPayload();
-        new Notice('PDF отправлен на экран');
+        new Notice(t('notices.pdf_sent'));
     }
 
-    // Рендеринг текущего payload
     async renderCurrentPayload() {
         if (!this.currentPayload) return;
         
-        // Если нет popout — открываем (опционально)
         const popoutLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_DND_MAP_POPOUT);
         if (popoutLeaves.length === 0) {
-            new Notice('Сначала откройте панель DnD Map Control');
-            return;
+            const leaf = await this.ensurePopoutLeaf(this.currentPayload);
+            if (!leaf) {
+                new Notice(t('notices.map_not_sent'));
+                return;
+            }
         }
         
         popoutLeaves.forEach((leaf) => {
@@ -384,7 +413,6 @@ export default class DnDTablePlugin extends Plugin {
         });
     }
 
-    // Очистка экрана
     clearScreen() {
         this.currentPayload = null;
         const popoutLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_DND_MAP_POPOUT);
@@ -392,10 +420,9 @@ export default class DnDTablePlugin extends Plugin {
             const view = leaf.view as MapPopoutView;
             view?.clearDisplay();
         });
-        new Notice('Экран очищен');
+        new Notice(t('notices.screen_cleared'));
     }
 
-    // Извлечение текущего абзаца
     extractCurrentParagraph(editor: Editor): string {
         const lines = editor.getValue().split('\n');
         if (lines.length === 0) return '';
@@ -404,12 +431,10 @@ export default class DnDTablePlugin extends Plugin {
         let start = cursorLine;
         let end = cursorLine;
         
-        // Ищем начало абзаца
         while (start > 0 && lines[start - 1].trim() !== '') {
             start--;
         }
         
-        // Ищем конец абзаца
         while (end < lines.length - 1 && lines[end + 1].trim() !== '') {
             end++;
         }
@@ -417,7 +442,6 @@ export default class DnDTablePlugin extends Plugin {
         return lines.slice(start, end + 1).join('\n').trimEnd() + '\n';
     }
 
-    // Извлечение раздела заголовка
     async sendHeadingSection(file: TFile, heading: any, allHeadings: any[]) {
         const content = await this.app.vault.read(file);
         const lines = content.split('\n');
@@ -428,7 +452,6 @@ export default class DnDTablePlugin extends Plugin {
         
         let endLine = lines.length;
         
-        // Находим следующий заголовок того же или меньшего уровня
         for (let i = headingIndex + 1; i < allHeadings.length; i++) {
             if (allHeadings[i].level <= heading.level) {
                 endLine = allHeadings[i].position.start.line;
@@ -439,10 +462,9 @@ export default class DnDTablePlugin extends Plugin {
         const section = lines.slice(heading.position.start.line, endLine).join('\n').trimEnd() + '\n';
         
         await this.sendMarkdown(section, file.path);
-        new Notice(`Раздел "${heading.heading}" отправлен`);
+        new Notice(t('notices.heading_sent1') + ` "${heading.heading}" ` + t('notices.heading_sent2'));
     }
 
-    // Удаление YAML фронтматтера
     removeFrontmatter(content: string): string {
         const match = /^---\n[\s\S]*?\n(?:---|\.\.\.)\n/.exec(content);
         return match ? content.slice(match[0].length) : content;
@@ -460,7 +482,6 @@ export default class DnDTablePlugin extends Plugin {
     }
 }
 
-// Класс настроек плагина
 class DnDTableSettingTab extends PluginSettingTab {
     plugin: DnDTablePlugin;
 
@@ -474,13 +495,13 @@ class DnDTableSettingTab extends PluginSettingTab {
 
         containerEl.empty();
 
-        containerEl.createEl('h2', { text: 'DnD Interactive Table - Настройки' });
+        containerEl.createEl('h2', { text: t('settings.title') });
 
         new Setting(containerEl)
-            .setName('Размер сетки по умолчанию')
-            .setDesc('Размер ячейки сетки в пикселях')
+            .setName(t('settings.grid_size'))
+            .setDesc(t('settings.grid_size_desc'))
             .addText(text => {
-                text.inputEl.type = 'number';  // ← Number input со стрелочками
+                text.inputEl.type = 'number';
                 text.inputEl.min = '10';
                 text.inputEl.max = '200';
                 text.inputEl.step = '10';
@@ -496,10 +517,9 @@ class DnDTableSettingTab extends PluginSettingTab {
             });
 
         new Setting(containerEl)
-            .setName('Цвет сетки по умолчанию')
-            .setDesc('Цвет линий сетки')
+            .setName(t('settings.grid_color'))
+            .setDesc(t('settings.grid_color_desc'))
             .addText(text => {
-                // Скрываем текстовое поле, оставляем только color input
                 text.inputEl.type = 'color';
                 text.inputEl.style.width = '100px';
                 text.inputEl.style.height = '40px';
@@ -514,17 +534,17 @@ class DnDTableSettingTab extends PluginSettingTab {
             })
             .addExtraButton(button => {
                 button.setIcon('refresh-ccw')
-                    .setTooltip('Сбросить к белому')
+                    .setTooltip(t('settings.reset_color'))
                     .onClick(async () => {
                         this.plugin.settings.defaultGridColor = '#FFFFFF';
                         await this.plugin.saveSettings();
-                        this.display(); // Перерисовать настройки
+                        this.display();
                     });
             });
 
         new Setting(containerEl)
-            .setName('Прозрачность сетки')
-            .setDesc('Прозрачность линий сетки (0% - 100%)')
+            .setName(t('settings.grid_opacity'))
+            .setDesc(t('settings.grid_opacity_desc'))
             .addSlider(slider => slider
                 .setLimits(0, 100, 5)
                 .setValue(Math.round(this.plugin.settings.defaultGridOpacity * 100))
@@ -534,5 +554,16 @@ class DnDTableSettingTab extends PluginSettingTab {
                     await this.plugin.saveSettings();
                 })
             );
+
+        new Setting(containerEl)
+            .setName(t('settings.auto_open'))
+            .setDesc(t('settings.auto_open_desc'))
+            .addToggle(toggle => {
+                toggle.setValue(this.plugin.settings.autoOpenOnSend)
+                    .onChange(async (value) => {
+                        this.plugin.settings.autoOpenOnSend = value;
+                        await this.plugin.saveSettings();
+                    });
+            });
     }
 }

@@ -35,9 +35,9 @@ export type PayloadKind = 'note' | 'markdown' | 'image' | 'pdf';
 
 export interface ContentPayload {
     kind: PayloadKind;
-    path?: string;        // Для note
-    markdown?: string;    // Для markdown
-    source?: string;      // Для image/pdf
-    sourcePath?: string;  // Для markdown
-    filePath?: string;    // Для image/pdf (для автообновления)
+    path?: string;        // For note
+    markdown?: string;    // For markdown
+    source?: string;      // For image/pdf
+    sourcePath?: string;  // For markdown
+    filePath?: string;    // For image/pdf (autoupdate)
 }

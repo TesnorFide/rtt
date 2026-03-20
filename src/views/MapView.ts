@@ -3,10 +3,11 @@ import { VIEW_TYPE_DND_MAP, VIEW_TYPE_DND_MAP_POPOUT } from '../constants';
 import { DisplayInfo, ContentPayload } from '../types';
 import { detectDisplays } from '../utils/displayDetector';
 import { MapPopoutView } from './MapPopoutView';
+import { t } from 'src/utils/i18n';
 
 export class MapView extends ItemView {
     private currentImageSrc: string | null = null;
-    private popoutLeaf: WorkspaceLeaf | null = null;
+    popoutLeaf: WorkspaceLeaf | null = null;
     private displays: DisplayInfo[] = [];
     private selectedDisplayIndex: number = 1;
     private displaySelect: HTMLSelectElement | null = null;
@@ -50,7 +51,7 @@ export class MapView extends ItemView {
         });
 
         header.createEl('h3', {
-            text: '🗺️ DnD Map Control',
+            text: t('view.title'),
             attr: { style: 'margin: 0; flex: 1; min-width: 200px;' }
         });
 
@@ -61,16 +62,16 @@ export class MapView extends ItemView {
         });
 
         const refreshBtn = header.createEl('button', {
-            text: '🔄',
+            text: t('buttons.refresh'),
             attr: {
                 style: 'padding: 5px 10px; cursor: pointer; background: #555; color: white; border: none; border-radius: 4px;',
-                title: 'Обновить список мониторов'
+                title: t('buttons.refreshDesc')
             }
         });
         refreshBtn.onclick = () => this.detectDisplays();
 
         const openBtn = header.createEl('button', {
-            text: '🪟 Открыть на экране',
+            text: t('buttons.open'),
             attr: {
                 style: 'padding: 8px 15px; cursor: pointer; background: #2196F3; color: white; border: none; border-radius: 4px; font-size: 14px;'
             }
@@ -78,23 +79,23 @@ export class MapView extends ItemView {
         openBtn.onclick = () => this.openPopoutOnSelectedDisplay();
 
         const clearBtn = header.createEl('button', {
-            text: '❌ Очистить',
+            text: t('buttons.clear'),
             attr: {
                 style: 'padding: 8px 15px; cursor: pointer; background: #f44336; color: white; border: none; border-radius: 4px; font-size: 14px;'
             }
         });
         clearBtn.onclick = () => this.clearImage();
 
-        // Кнопка сетки
+        // Grid btn
         this.gridButton = header.createEl('button', {
-            text: '⊞ Сетка: ВЫКЛ',
+            text: t('buttons.grid_toggle') + ' ' + t('buttons.grid_off'),
             attr: {
                 style: 'padding: 8px 15px; cursor: pointer; background: #9E9E9E; color: white; border: none; border-radius: 4px; font-size: 14px;'
             }
         });
         this.gridButton.onclick = () => this.toggleGrid();
 
-        // Панель настроек сетки
+        // Grid settings
         const gridSettingsDiv = container.createDiv({
             cls: 'dnd-grid-settings',
             attr: {
@@ -102,12 +103,12 @@ export class MapView extends ItemView {
             }
         });
 
-        // Цвет сетки
+        // Grid color
         const colorSetting = gridSettingsDiv.createDiv({
             attr: { style: 'display: flex; align-items: center; gap: 10px; margin-bottom: 10px;' }
         });
         colorSetting.createEl('label', { 
-            text: '🎨 Цвет:', 
+            text: t('grid.label_color'), 
             attr: { style: 'color: #fff; min-width: 80px;' } 
         });
         this.gridColorInput = colorSetting.createEl('input', {
@@ -122,12 +123,12 @@ export class MapView extends ItemView {
             this.updateGridSettings();
         };
 
-        // Размер сетки
+        // Grid size
         const sizeSetting = gridSettingsDiv.createDiv({
             attr: { style: 'display: flex; align-items: center; gap: 10px; margin-bottom: 10px;' }
         });
         sizeSetting.createEl('label', { 
-            text: '📏 Размер:', 
+            text: t('grid.label_size'), 
             attr: { style: 'color: #fff; min-width: 80px;' } 
         });
 
@@ -149,12 +150,12 @@ export class MapView extends ItemView {
             this.updateGridSettings();
         };
 
-        // Прозрачность сетки
+        // Grid opacity
         const opacitySetting = gridSettingsDiv.createDiv({
             attr: { style: 'display: flex; align-items: center; gap: 10px;' }
         });
         opacitySetting.createEl('label', { 
-            text: '💧 Прозрачность:', 
+            text: t('grid.label_opacity'), 
             attr: { style: 'color: #fff; min-width: 80px;' } 
         });
         this.gridOpacitySlider = opacitySetting.createEl('input', {
@@ -174,26 +175,22 @@ export class MapView extends ItemView {
             }
             this.updateGridSettings();
         };
-        this.gridOpacityValueEl = opacitySetting.createEl('span', {  // ← Сохраняем ссылку
+        this.gridOpacityValueEl = opacitySetting.createEl('span', {
             text: Math.round(this.currentGridOpacity * 100) + '%',
             attr: { style: 'color: #aaa; min-width: 50px;' }
         });
 
-        // Кнопка сброса к настройкам по умолчанию
         const resetBtn = gridSettingsDiv.createEl('button', {
-            text: '🔄 Сбросить к настройкам по умолчанию',
+            text: t('buttons.reset_defaults'),
             attr: {
                 style: 'width: 100%; margin-top: 10px; padding: 8px; cursor: pointer; background: #555; color: white; border: none; border-radius: 4px;'
             }
         });
         resetBtn.onclick = () => this.resetGridToDefaults();
 
-        // Показываем/скрываем панель настроек сетки при клике на кнопку сетки
-        // Обновите обработчик кнопки сетки:
         if (this.gridButton) {
             this.gridButton.onclick = () => {
                 this.toggleGrid();
-                // Показываем настройки когда сетка включена
                 if (this.gridEnabled && gridSettingsDiv) {
                     gridSettingsDiv.style.display = 'block';
                 } else if (gridSettingsDiv) {
@@ -227,24 +224,24 @@ export class MapView extends ItemView {
         
         if (this.displays.length === 0) {
             this.displaySelect.createEl('option', {
-                text: 'Мониторы не найдены',
+                text: t('displays.not_found'),
                 attr: { disabled: 'true', value: '0' }
             });
             return;
         }
 
         this.displaySelect.createEl('option', {
-            text: '🤖 Автоматически',
+            text: t('displays.auto'),
             attr: { value: '-1', selected: this.selectedDisplayIndex === -1 ? 'true' : undefined }
         });
 
         this.displays.forEach((display, index) => {
             const resolution = `${display.bounds.width}×${display.bounds.height}`;
             const scaleInfo = display.scaleFactor !== 1 ? 
-                ` (масштаб: ${(display.scaleFactor * 100).toFixed(0)}%)` : '';
+                t('displays.scale') + ` ( ${(display.scaleFactor * 100).toFixed(0)}%)` : '';
             
             this.displaySelect!.createEl('option', {
-                text: `${display.name} - ${resolution}${scaleInfo}${display.isPrimary ? ' ★' : ''}`,
+                text: `${display.name} - ${resolution}${scaleInfo}${display.isPrimary ? t('displays.primary') : ''}`,
                 attr: { value: index.toString(), selected: index === this.selectedDisplayIndex ? 'true' : undefined }
             });
         });
@@ -264,7 +261,7 @@ export class MapView extends ItemView {
         }
         
         if (!display) {
-            new Notice('Монитор не найден!');
+            new Notice(t('notices.display_not_found'));
             return;
         }
 
@@ -294,18 +291,25 @@ export class MapView extends ItemView {
                         this.positionWindowOnDisplay(display!, mainWindowId);
                     }
                     
-                    // ← ОТПРАВЛЯЕМ PAYLOAD ЕСЛИ ЕСТЬ
                     if (this.currentPayload) {
                         this.sendPayloadToPopout(this.currentPayload);
                     }
                 }
             }, 500);
 
-            new Notice(`Окно открыто на "${display.name}". Двойной клик или ESC для закрытия.`);
+            new Notice(t('notices.window_opened1') + ` "${display.name}". ` + t('notices.window_opened2'));
         } catch (e) {
             console.error('Error opening popout:', e);
-            new Notice('Ошибка при открытии окна!');
+            new Notice(t('notices.error_opening_window'));
         }
+    }
+
+    async openPopoutWithContent(payload: ContentPayload) {
+        await this.openPopoutOnSelectedDisplay();
+        
+        setTimeout(() => {
+            this.sendPayloadToPopout(payload);
+        }, 600);
     }
 
     positionWindowOnDisplay(display: DisplayInfo, mainWindowId: number) {
@@ -339,7 +343,7 @@ export class MapView extends ItemView {
 
     setImage(src: string) {
         this.currentImageSrc = src;
-        this.currentPayload = { kind: 'image', source: src };  // ← Устанавливаем payload
+        this.currentPayload = { kind: 'image', source: src };
         this.sendToPopout(src);
     }
 
@@ -347,7 +351,7 @@ export class MapView extends ItemView {
         this.currentImageSrc = null;
         this.currentPayload = null; 
         this.clearAllPopouts();
-        new Notice('Экран очищен');
+        new Notice(t('notices.screen_cleared'));
     }
 
     sendToPopout(src: string) {
@@ -385,13 +389,11 @@ export class MapView extends ItemView {
     toggleGrid() {
         this.gridEnabled = !this.gridEnabled;
         
-        // Обновляем кнопку
         if (this.gridButton) {
-            this.gridButton.textContent = `⊞ Сетка: ${this.gridEnabled ? 'ВКЛ' : 'ВЫКЛ'}`;
+            this.gridButton.textContent = t('buttons.grid_toggle') + ` ${this.gridEnabled ? t('buttons.grid_on') : t('buttons.grid_off')}`;
             this.gridButton.style.background = this.gridEnabled ? '#4CAF50' : '#9E9E9E';
         }
         
-        // Отправляем команду всем popout окнам
         const popoutLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_DND_MAP_POPOUT);
         popoutLeaves.forEach((leaf: WorkspaceLeaf) => {
             const view = leaf.view as any;
@@ -402,7 +404,7 @@ export class MapView extends ItemView {
             }
         });
         
-        new Notice(`Сетка ${this.gridEnabled ? 'включена' : 'выключена'}`);
+        new Notice(t('notices.grid') + ` ${this.gridEnabled ? t('notices.grid_toggled_on') : t('notices.grid_toggled_off')}`);
     }
 
     updateGridSettings() {
@@ -412,7 +414,6 @@ export class MapView extends ItemView {
         this.currentGridSize = parseInt(this.gridSizeSlider.value);
         this.currentGridOpacity = parseInt(this.gridOpacitySlider.value) / 100;
         
-        // Отправляем новые настройки во все popout окна
         const popoutLeaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_DND_MAP_POPOUT);
         popoutLeaves.forEach((leaf: WorkspaceLeaf) => {
             const view = leaf.view as any;
@@ -439,18 +440,18 @@ export class MapView extends ItemView {
             if (this.gridSizeSlider) {
                 this.gridSizeSlider.value = this.currentGridSize.toString();
             }
-            if (this.gridSizeValueEl) {  // ← Обновляем текст
+            if (this.gridSizeValueEl) {
                 this.gridSizeValueEl.textContent = this.currentGridSize + 'px';
             }
             if (this.gridOpacitySlider) {
                 this.gridOpacitySlider.value = (this.currentGridOpacity * 100).toString();
             }
-            if (this.gridOpacityValueEl) {  // ← Обновляем текст
+            if (this.gridOpacityValueEl) {
                 this.gridOpacityValueEl.textContent = Math.round(this.currentGridOpacity * 100) + '%';
             }
             
             this.updateGridSettings();
-            new Notice('Настройки сетки сброшены к значениям по умолчанию');
+            new Notice(t('notices.settings_reset'));
         }
     }
 }

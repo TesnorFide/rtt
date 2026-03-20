@@ -1,0 +1,71 @@
+{
+  "view": {
+    "title": "DnD Map Control",
+    "waiting": "Waiting for content..."
+  },
+  "buttons": {
+    "refresh": "🔄",
+    "refreshDesc": "Refresh display list",
+    "open": "Open on screen",
+    "clear": "❌ Clear",
+    "grid_toggle": "⊞ Grid:",
+    "grid_on": "ON",
+    "grid_off": "OFF",
+    "reset_defaults": "🔄 Reset to defaults"
+  },
+  "grid": {
+    "label_color": "🎨 Color:",
+    "label_size": "📏 Size:",
+    "label_opacity": "💧 Opacity:"
+  },
+  "displays": {
+    "display": "Display",
+    "mainDisplay": "Main display",
+    "auto": "🤖 Automatic",
+    "not_found": "No displays found",
+    "primary": " ★",
+    "scale": "scale:"
+  },
+  "menu": {
+    "md_send": "📄 Send note to screen",
+    "img_send": "🖼️ Send image to screen",
+    "pdf_send": "📕 Send PDF to screen",
+    "heading_send": "📑 Send section:",
+    "paragraph_send": "📝 Send paragraph to screen"
+  },
+  "notices": {
+    "display_not_found": "Display not found!",
+    "window_opened1": "Window opened on",
+    "window_opened2": "Double-click or ESC to close.",
+    "screen_cleared": "Screen cleared",
+    "grid": "Grid",
+    "grid_toggled_on": "Grid enabled",
+    "grid_toggled_off": "Grid disabled",
+    "settings_reset": "Grid settings reset to defaults",
+    "error_opening_window": "Error opening window!",
+    "no_active_file": "No active file!",
+    "map_sent": "Map sent!",
+    "map_not_sent": "Open the RTT panel first!",
+    "img_sent": "Image sent to screen",
+    "pdf_sent": "PDF sent to screen",
+    "not_image": "Active file is not an image.",
+    "note_sent": "Note sent to screen",
+    "note_not_sent": "Note not found:",
+    "file_not_sent": "File not found:",
+    "heading_sent1": "Section",
+    "heading_sent2": "sent",
+    "not_sent": "Nothing to send"
+  },
+  "settings": {
+    "title": "DnD Interactive Table - Settings",
+    "grid_size": "Default grid size",
+    "grid_size_desc": "Grid cell size in pixels",
+    "grid_color": "Default grid color",
+    "grid_color_desc": "Color of grid lines",
+    "grid_opacity": "Grid opacity",
+    "grid_opacity_desc": "Transparency of grid lines (0% - 100%)",
+    "auto_open": "Auto-open window",
+    "auto_open_desc": "Automatically open popout window when sending content to screen.",
+    "reset_color": "Reset to white"
+  }
+}

@@ -1,5 +1,4 @@
 {
-  "$schema": "",
   "compilerOptions": {
     "baseUrl": ".",
     "inlineSourceMap": true,
@@ -11,6 +10,9 @@
     "moduleResolution": "node",
     "importHelpers": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
     "lib": ["DOM", "ES5", "ES6", "ES7"],
     "skipLibCheck": true
   },

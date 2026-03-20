@@ -6,5 +6,6 @@
   "description": "Вывод карт и изображений на отдельную панель для перетаскивания на второй экран.",
   "author": "TesnorFide",
   "authorUrl": "https://github.com/TesnorFide",
-  "isDesktopOnly": true
+  "isDesktopOnly": true,
+  "localization": ["en", "ru"] 
 }

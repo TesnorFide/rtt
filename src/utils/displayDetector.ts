@@ -1,4 +1,5 @@
 import { DisplayInfo } from '../types';
+import { t } from './i18n';
 
 export async function detectDisplays(): Promise<DisplayInfo[]> {
     const displays: DisplayInfo[] = [];
@@ -22,7 +23,7 @@ export async function detectDisplays(): Promise<DisplayInfo[]> {
                     const allDisplays = screen.getAllDisplays();
                     
                     allDisplays.forEach((display: any, index: number) => {
-                        let displayName = `Монитор ${index + 1}`;
+                        let displayName = t('displays.display') + ` ${index + 1}`;
                         
                         if (display.deviceName) {
                             displayName = display.deviceName.replace(/\\\\\.\\/g, '');
@@ -31,7 +32,7 @@ export async function detectDisplays(): Promise<DisplayInfo[]> {
                         }
                         
                         if (display.id === allDisplays[0]?.id) {
-                            displayName = 'Основной монитор';
+                            displayName = t('displays.mainDisplay');
                         }
 
                         const physicalWidth = Math.round(display.size?.width || display.bounds.width * display.scaleFactor);
@@ -62,7 +63,7 @@ export async function detectDisplays(): Promise<DisplayInfo[]> {
     return [
         {
             id: 0,
-            name: 'Основной монитор',
+            name: t('displays.mainDisplay'),
             bounds: {
                 x: (window.screen as any).availLeft || 0,
                 y: (window.screen as any).availTop || 0,
